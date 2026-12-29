@@ -255,12 +255,14 @@ func (c *Client) dispatch(typ string, data json.RawMessage) error {
 		if err = json.Unmarshal(data, &msg); err != nil {
 			return fmt.Errorf("unmarshal message create event: %w", err)
 		}
+		populateMessageMember(&msg)
 		c.handle(eventMessageCreate, &msg)
 	case eventMessageUpdate:
 		var msg discord.Message
 		if err = json.Unmarshal(data, &msg); err != nil {
 			return fmt.Errorf("unmarshal message update event: %w", err)
 		}
+		populateMessageMember(&msg)
 		c.handle(eventMessageUpdate, &msg)
 	case eventMessageDelete:
 		var md MessageDelete
@@ -402,5 +404,17 @@ func (c *Client) handle(event string, d interface{}) {
 		// so it does not block the dispatcher and events
 		// can continue to be treated as we receive them.
 		go h.handle(d)
+	}
+}
+
+// Discord sends the author separately from partial guild members in message events.
+// A non-nil roles slice distinguishes a member (even with no roles) from an
+// omitted member on a partial update.
+func populateMessageMember(msg *discord.Message) {
+	if msg.GuildID == "" || msg.WebhookID != "" || msg.Author.ID == "" {
+		return
+	}
+	if msg.Member.User == nil && msg.Member.Roles != nil {
+		msg.Member.User = &msg.Author
 	}
 }

@@ -180,7 +180,8 @@ type UnavailableGuild struct {
 }
 
 // GuildMember represents a User in a Guild.
-// The field User won't be set in objects attached to MESSAGE_CREATE and MESSAGE_UPDATE gateway events.
+// Message events may omit User. When both the author and member roles are
+// present, the gateway dispatcher fills User from the message author.
 type GuildMember struct {
 	User         *User    `json:"user"`
 	Nick         string   `json:"nick"`
